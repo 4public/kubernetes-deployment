@@ -1,6 +1,6 @@
 # Link to API docs: https://godoc.org/k8s.io/kubernetes/cmd/kubeadm/app/apis/kubeadm/v1beta3
 
-apiVersion: kubeadm.k8s.io/v1beta3
+apiVersion: kubeadm.k8s.io/v1beta4
 bootstrapTokens:
 - groups:
   - system:bootstrappers:kubeadm:default-node-token
@@ -14,31 +14,44 @@ localAPIEndpoint:
   advertiseAddress: "{{ ansible_default_ipv4.address }}"
   bindPort: 6443
 nodeRegistration:
-  criSocket: unix:///run/containerd/containerd.sock
+  criSocket: unix:///var/run/containerd/containerd.sock
   imagePullPolicy: IfNotPresent
+  imagePullSerial: true
   name: "{{ inventory_hostname }}"
   taints:
   - effect: NoSchedule
     key: node-role.kubernetes.io/master
+timeouts:
+  controlPlaneComponentHealthCheck: 4m0s
+  discovery: 5m0s
+  etcdAPICall: 2m0s
+  kubeletHealthCheck: 4m0s
+  kubernetesAPICall: 1m0s
+  tlsBootstrap: 5m0s
+  upgradeManifests: 5m0s
 ---
-apiServer:
-  extraArgs:
-    authorization-mode: Node,RBAC
+apiServer: {}
+  #  extraArgs:
+  #  authorization-mode: Node,RBAC
     #    enable-admission-plugins: NamespaceLifecycle,NodeRestriction,LimitRanger,ServiceAccount,DefaultStorageClass,ResourceQuota
-  timeoutForControlPlane: 4m0s
-apiVersion: kubeadm.k8s.io/v1beta3
+    #timeoutForControlPlane: 4m0s
+apiVersion: kubeadm.k8s.io/v1beta4
+caCertificateValidityPeriod: 87600h0m0s
+certificateValidityPeriod: 8760h0m0s
 certificatesDir: /etc/kubernetes/pki
 clusterName: "{{ kubernetes.name }}"
 controllerManager: {}
 dns: {}
+encryptionAlgorithm: RSA-2048
 etcd:
   local:
     dataDir: /var/lib/etcd
 imageRepository: registry.k8s.io
 kind: ClusterConfiguration
-kubernetesVersion: "{{ kubernetes.version }}"
+kubernetesVersion: "{{ kubernetes.cfg_version }}"
 networking:
   dnsDomain: "{{ networking.domain }}"
   podSubnet: "{{ networking.pod_subnet }}"
   serviceSubnet: "{{ networking.service_subnet }}"
-scheduler: {}
+proxy: {}
+scheduler: {}    

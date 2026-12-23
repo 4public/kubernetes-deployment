@@ -1,0 +1,12 @@
+# Calico version and operator manifest URL
+calico_version: "v3.33.1"
+calico_url: "https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/v3_projectcalico_org.yaml"
+calico_operator_url: "https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version  }}/manifests/tigera-operator.yaml"
+
+# Network settings (overridden if defined in group_vars or inventory)
+pod_network_cidr: "192.168.64.0/20"
+calico_encapsulation: "IPIP"
+calico_block_size: 26
+
+# Kubeconfig path on the control-plane node
+kubeconfig_path: "/etc/kubernetes/admin.conf"

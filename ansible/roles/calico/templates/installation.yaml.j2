@@ -1,0 +1,14 @@
+{# Managed by Ansible - Calico Installation Custom Resource #}
+apiVersion: operator.tigera.io/v1
+kind: Installation
+metadata:
+  name: default
+spec:
+  calicoNetwork:
+    ipPools:
+      - blockSize: {{ calico_block_size }}
+        cidr: {{ pod_network_cidr }}
+        encapsulation: {{ calico_encapsulation }}
+        natOutgoing: Enabled
+        nodeSelector: all()
+

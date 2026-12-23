@@ -4,6 +4,10 @@
     src: kubeadm.yaml
     dest: /etc/kubeadm.yaml
 
+- name: running kubeadm reset
+  become: yes
+  command: kubeadm reset --force
+
 - name: running kubeadm init
   become: yes
   command: kubeadm init --config /etc/kubeadm.yaml

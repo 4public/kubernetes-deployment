@@ -4,6 +4,11 @@
     pkg:
       - apt-transport-https
       - curl
+      - conntrack
+      - ethtool
+      - socat
+      - ebtables
+      - ipset
     update_cache: yes
 
 - name: disable swap

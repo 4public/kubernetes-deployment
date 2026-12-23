@@ -73,7 +73,7 @@ There is a plenty of storage solutions on Kubernetes. At the moment of writing,
 [OpenEBS](https://openebs.io/) looked like a good fit for having storage installed
 with minimal friction.
 
-For the homelab setup, a [local hostpath](https://openebs.io/docs/user-guides/localpv-hostpath)
+For the kubelab setup, a [local hostpath](https://openebs.io/docs/user-guides/localpv-hostpath)
 provisioner should be sufficient, however, OpenEBS provides multiple options for
 a replicated storage backing Persistent Volumes.
 

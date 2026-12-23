@@ -1,9 +1,61 @@
-- name: copy Calico manifests
-  become: yes
-  template:
-    src: calico.yaml
-    dest: /etc/calico.yaml
+# 1. Install Native v3 CRDs and Admission Policies using server-side apply
+- name: Apply Calico v3 CRDs and admission policies
+  ansible.builtin.command:
+    cmd: "kubectl apply --server-side --force-conflicts -f {{ calico_url }}"
+  environment:
+    KUBECONFIG: "{{ kubeconfig_path }}"
+  register: calico_crds_apply
+  changed_when: "'created' in calico_crds_apply.stdout or 'configured' in calico_crds_apply.stdout or 'serverside-applied' in calico_crds_apply.stdout"
 
-- name: install Calico
-  become: yes
-  command: kubectl apply -f /etc/calico.yaml --kubeconfig=/etc/kubernetes/admin.conf
+# 2. Install Tigera Operator using server-side apply
+- name: Apply Tigera Operator manifest
+  ansible.builtin.command:
+    cmd: "kubectl apply --server-side --force-conflicts -f {{ calico_operator_url }}"
+  environment:
+    KUBECONFIG: "{{ kubeconfig_path }}"
+  register: operator_apply
+  changed_when: "'created' in operator_apply.stdout or 'configured' in operator_apply.stdout or 'serverside-applied' in operator_apply.stdout"
+
+# 3. Wait for the Tigera Operator deployment to become ready
+- name: Wait for tigera-operator deployment
+  ansible.builtin.command:
+    cmd: kubectl rollout status deployment/tigera-operator -n tigera-operator --timeout=180s
+  environment:
+    KUBECONFIG: "{{ kubeconfig_path }}"
+  changed_when: false
+
+# 4. Render, apply, and clean up the Installation custom resource
+- name: Deploy Calico Installation resource
+  block:
+    - name: Render Calico Installation manifest
+      ansible.builtin.template:
+        src: installation.yaml.j2
+        dest: /tmp/calico-installation.yaml
+        mode: "0644"
+
+# 4.1. Apply the Installation resource (triggers calico-system provisioning)
+    - name: Apply Calico Installation resource
+      ansible.builtin.command:
+        cmd: kubectl apply -f /tmp/calico-installation.yaml
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+      register: installation_apply
+      changed_when: "'created' in installation_apply.stdout or 'configured' in installation_apply.stdout"
+  always:
+    - name: Remove temporary Calico Installation manifest
+      ansible.builtin.file:
+        path: /tmp/calico-installation.yaml
+        state: absent
+      changed_when: false
+
+# 5. Wait until Tigera Operator creates and rolls out calico-node across all nodes
+- name: Wait for calico-node DaemonSet to become ready
+  ansible.builtin.command:
+    cmd: kubectl rollout status daemonset/calico-node -n calico-system --timeout=300s
+  environment:
+    KUBECONFIG: "{{ kubeconfig_path }}"
+  retries: 10
+  delay: 10
+  register: calico_wait
+  until: calico_wait.rc == 0
+  changed_when: false

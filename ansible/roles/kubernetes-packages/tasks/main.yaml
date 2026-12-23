@@ -1,31 +1,102 @@
-- name: adding Kubernetes repository apt key
-  become: yes
-  apt_key:
-    url: https://packages.cloud.google.com/apt/doc/apt-key.gpg
-    state: present
+#- name: adding Kubernetes repository apt key
+#  become: yes
+#  apt_key:
+#    url: https://packages.cloud.google.com/apt/doc/apt-key.gpg
+#    state: present
 
-- name: adding Kubernetes deb repository
-  become: yes
-  apt_repository:
-    repo: deb https://apt.kubernetes.io/ kubernetes-xenial main
-    state: present
-    filename: kubernetes
+#- name: adding Kubernetes deb repository
+#  become: yes
+#  apt_repository:
+#    repo: deb https://apt.kubernetes.io/ kubernetes-noble main
+#    state: present
+#    filename: kubernetes
 
-- name: installing Kubernetes packages
-  become: yes
-  apt:
-    pkg:
-      - "kubeadm={{ kubernetes.apt_version }}"
-      - "kubectl={{ kubernetes.apt_version }}"
-      - "kubelet={{ kubernetes.apt_version }}"
-    update_cache: yes
+#- name: installing Kubernetes packages
+#  become: yes
+#  apt:
+#    pkg:
+#      - "kubeadm={{ kubernetes.apt_version }}"
+#      - "kubectl={{ kubernetes.apt_version }}"
+#      - "kubelet={{ kubernetes.apt_version }}"
+#    update_cache: yes
 
-- name: hold kubeadm, kubectl, kubelet
+- name: Install Containerd
   become: yes
-  dpkg_selections:
-    name: "{{ item }}"
-    selection: hold
-  with_items:
-    - kubeadm
-    - kubectl
-    - kubelet
+  block:
+        
+    - name: add Docker apt-key
+      get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker-apt-keyring.asc
+        mode: '0644'
+        force: true
+    
+    - name: add Docker's APT repository
+      apt_repository:
+        repo: "deb [arch={{ 'amd64' if ansible_architecture == 'x86_64' else 'arm64' }} signed-by=/etc/apt/keyrings/docker-apt-keyring.asc] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+        state: present
+        update_cache: yes
+    
+    - name: install Containerd
+      apt:
+        name: containerd.io
+        state: present
+    
+    - name: create Containerd directory
+      file:
+        path: /etc/containerd
+        state: directory
+    
+    - name: add Containerd configuration
+      shell: /usr/bin/containerd config default > /etc/containerd/config.toml
+    
+    - name: configuring the systemd cgroup driver for Containerd
+      lineinfile:
+        path: /etc/containerd/config.toml
+        regexp: '            SystemdCgroup = false'
+        line:   '            SystemdCgroup = true'
+    
+    - name: enable the Containerd service and start it
+      systemd:
+        name: containerd
+        state: restarted
+        enabled: yes
+        daemon-reload: yes
+    
+- name: Install Kubernetes
+  become: yes
+  block:
+        
+    - name: add Kubernetes apt-key
+      get_url:
+        url: https://pkgs.k8s.io/core:/stable:/{{ kubernetes.version }}/deb/Release.key
+        dest: /etc/apt/keyrings/kubernetes-apt-keyring.asc
+        mode: '0644'
+        force: true
+
+    - name: add Kubernetes' APT repository
+      apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.asc] https://pkgs.k8s.io/core:/stable:/{{ kubernetes.version }}/deb/ /"
+        state: present
+        update_cache: yes
+
+    - name: install kubelet, kubectl, kubeadm
+      apt:
+        name: "{{ item }}={{ kubernetes.apt_version }}"
+        state: present
+        update_cache: true
+        allow_change_held_packages: true
+        allow_downgrade: true 
+      with_items:
+        - kubeadm
+        - kubectl
+        - kubelet
+    
+    - name: hold kubeadm, kubectl, kubelet
+      dpkg_selections:
+        name: "{{ item }}"
+        selection: hold
+      with_items:
+        - kubeadm
+        - kubectl
+        - kubelet

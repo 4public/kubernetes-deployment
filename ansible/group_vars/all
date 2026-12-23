@@ -1,17 +1,19 @@
 kubernetes:
-  name: k8s-homelab
-  version: v1.25.4
-  apt_version: 1.25.4-00
+  name: k8s-kubelab
+  version: v1.37
+  cfg_version: 1.37.0
+  apt_version: 1.37.*
 
 networking:
   domain: cluster.local
   pod_subnet: 192.168.64.0/20
   service_subnet: 10.96.0.0/12
 
+
 packages:
-  containerd_download_url: https://github.com/containerd/containerd/releases/download/v1.6.10/containerd-1.6.10-linux-amd64.tar.gz
-  crictl_download_url: https://github.com/kubernetes-sigs/cri-tools/releases/download/v1.25.0/crictl-v1.25.0-linux-amd64.tar.gz
-  runc_download_url: https://github.com/opencontainers/runc/releases/download/v1.1.4/runc.amd64
+  containerd_download_url: "https://github.com/containerd/containerd/releases/download/v2.4.2/containerd-2.4.2-linux-amd64.tar.gz"
+  crictl_download_url: "https://github.com/kubernetes-sigs/cri-tools/releases/download/v1.37.0/crictl-v1.37.0-linux-amd64.tar.gz"
+  runc_download_url: "https://github.com/opencontainers/runc/releases/download/v1.5.2/runc.amd64"
 
 local:
   artifact_dir: .run
